@@ -1,61 +1,66 @@
-# Minecraft Plus! Screensaver Lab
+# Screensaver Lab
 
-Preview every screensaver inside Mojang's **Minecraft Plus!** `.scr`, choose which ones the randomizer can pick, and build a patched `.scr`, all in your browser.
+Look inside any Windows screensaver (`.scr`), tweak it, or make your own, all in the browser.
 
 **▶ Live:** https://arihant101.github.io/screensaver-repacker/
 
-> No Mojang files are hosted in this repo. The page reads every texture, model and shader from **your own copy** of `MinecraftPlus.scr`, locally. Nothing is uploaded.
+| Tab | What it does |
+|---|---|
+| **🔍 Open a .scr** | Identifies the engine, extracts every resource and embedded file, finds hidden registry settings (exports a `.reg`), swaps images, rebuilds the `.scr`. Minecraft Plus! also gets a full preview lab and randomizer repacker. |
+| **✨ Create your own** | A 5-step wizard: photos → motion → text/clock → name → download a working `.scr`. Live preview matches the player. Drop a `.scr` made here back into *Open* to edit it again. |
 
-## What's inside the .scr
+> Nothing is uploaded, and no copyrighted files are hosted here. Everything is read from your own files, locally.
 
-It's a 64-bit Rust + OpenGL (GLFW) PE executable with an asset zip embedded in `.rdata`. There are 13 screensaver modules:
+---
 
-| # | Module | # | Module |
-|---|--------|---|--------|
-| 0 | Load Cube | 7 | Footprints (bevelled tile trails) |
-| 1 | DVD Bounce (trails) | 8 | Squids |
-| 2 | DVD Bounce | 9 | Bouncing Items |
-| 3 | Item Pop | 10 | Grass |
-| 4 | Water (Alpha procedural texture) | 11 | Block Tiles |
-| 5 | Lava (Alpha procedural texture) | 12 | Creeper Starfield |
-| 6 | Panorama | | |
+## Open a .scr: the inspector
 
-## How the randomizer works
+* **PE parsing** (`pe.js`): headers, imports, resource tree, version info, string tables, icons (rebuilt as `.ico`), RT_BITMAP → `.bmp`.
+* **Engine detection** (`inspect.js`): .NET, Rust, Go, VB6, Delphi, MSVC; Direct3D 8/9/11/12, OpenGL, GDI/GDI+, DirectDraw; frameworks (DirectX SDK *D3DSaver*, `scrnsave.lib`, GLFW, SDL, Unity, Flash); NSIS/Inno installers, UPX; common screensaver builders.
+* **Carving**: PNG, JPEG, GIF, ZIP, SWF (CWS is inflated to plain FWS), WAV/AVI, MIDI, DXBC and D3D9 shader bytecode, GLSL source.
+* **Settings**: registry keys plus nearby value names. Verified profiles (types, defaults and limits from disassembly):
+  * **Mystify** (Win 11 26100): `NumLines` 1–20, `LineWidth` *float in a DWORD* 0.01–0.1, `CameraFOV` *float* 0.5–3.0 rad, `SpanMultiMon`. Windows says "no options", but the program reads these.
+  * **3D Text**: all 20 values (text, LOGFONT fields, `Size` 1–10, `MeshQuality` ≤1000, rotation, surface, custom texture/environment paths…).
+* **Editing**: swap any resource. Images are converted back to the original format (JPEG, PNG, TGA with matching RLE/bpp/orientation, DIB). Same-size-or-smaller edits go in place. Bigger ones go in a new `.scrlab` section, with `SizeOfImage` and the PE checksum fixed. Every build is re-parsed to confirm the change landed.
 
-1. `fn 0x140031b20` builds a `Vec<Box<dyn ModuleFactory>>` with 13 entries. Each entry is a `(data, vtable)` pair. The DVD entries carry a `Box<bool>` (trails on/off) and the Creeper entry a `Box<f32>` speed (20.0).
-2. In screensaver mode (`/s`), `main` calls `thread_rng().gen_range(0, vec.len())` (`0x14003f3f0` → `0x1400117c0`, rand 0.6's widening-multiply rejection sampler). It runs that module until exit.
-3. Demo mode (`-d`) steps through the list in order. `-m N` uses `N % len`.
+## Create your own: the player
 
-## The patch
+`player/player.c` is a small Win32 + OpenGL 1.1 screensaver. The website appends your content to it:
 
-* **Module selection:** the 272-byte store block at VA `0x140031ba1–0x140031cb1` is rewritten to write only the kept `(data, vtable)` pairs and set `len = K` (`cap` stays 13, matching the `0xd0`-byte allocation). Every caller reads `len` at runtime, so `gen_range` stays uniform over exactly what you kept.
-* **Panoramas / items:** `panoramas.txt` and `pop_items.txt` are rewritten and re-deflated, and files they no longer list are dropped. The zip length `0x1000468` is hard-coded about 150 times, so the new zip is padded to that exact size with a stored `zz_padding.bin` entry. The archive stays fully standard (EOCD at the end, archive offset 0).
-* Only the original file is accepted (SHA-256 `a1cc9699…69cdd5b`). The binary is unsigned and has no PE checksum, so nothing else needs fixing.
+```
+[player.scr][u32 count][{u32 kind, u32 len, bytes}…][ "SCRLAB01" u32 offset u32 length ]
+kind 0 = config (key=value lines), kind 1 = JPEG
+```
 
-## Verification (`tools/verify.py`)
+* `/s` fullscreen across all monitors, exits on mouse/keyboard; `/p <hwnd>` the little preview in Screen Saver Settings; `/c` info box.
+* Crossfade, Ken Burns pan/zoom, fill/fit, shuffle, gradient background, word-wrapped text + clock + date (corner, centre or bouncing).
+* JPEG decoding through Windows' own `OleLoadPicture`; power-of-two textures within `GL_MAX_TEXTURE_SIZE` + `gluBuild2DMipmaps`, so it runs on Microsoft's software OpenGL too (VMs, RDP, no GPU).
+* **Tested on real Windows**: `.github/workflows/player-test.yml` runs `/s`, `/p` (inside a host window, checking it exits when the host closes) and long-text cases on a GitHub Windows runner, then pushes screenshots to the `ci-screens` branch. Set `SCRLAB_LOG=C:\path\log.txt` to get a debug log from the player.
 
-It runs the **binary's own machine code** in Unicorn:
-
-* the Vec builder for 32 keep-sets, checking that entries, `len` and `cap` match exactly;
-* `gen_range` 6,000× for K = 1, 2, 3, 5, 13, checking that every kept index appears ≈ uniformly.
-
-The browser build and `tools/scr_repack.py` produce byte-identical output.
-
-## Command line
+Build it with `player/build.sh` (needs `gcc-mingw-w64-x86-64`). Make one from the command line:
 
 ```sh
-python3 tools/scr_repack.py MinecraftPlus.scr out.scr --list
+python3 tools/make_scr.py player/player.scr Holiday.scr *.jpg --text "Back soon" --clock --textpos bounce
+```
+
+## Minecraft Plus! lab
+
+It's a 64-bit Rust + OpenGL (GLFW) program with an asset zip embedded in `.rdata`. There are 13 modules (Load Cube, DVD Bounce ×2, Item Pop, Water, Lava, Panorama, Footprints, Squids, Bouncing Items, Grass, Block Tiles, Creeper Starfield). Previews run the real GLSL shaders read from your file.
+
+* **Randomizer:** `fn 0x140031b20` builds `Vec<Box<dyn ModuleFactory>>`. In `/s` mode, `main` calls `thread_rng().gen_range(0, len)` once.
+* **Patch:** rewrites the 272-byte store block (`0x140031ba1–0x140031cb1`) to keep only chosen modules and set `len = K`. Panorama/item lists are rewritten and re-deflated, and the zip is padded to its hard-coded size `0x1000468`.
+* **Verified:** `tools/verify.py` runs the binary's own code in Unicorn (Vec builder for 32 keep-sets; `gen_range` uniformity for K = 1…13). The browser and `tools/scr_repack.py` produce byte-identical files.
+
+```sh
 python3 tools/scr_repack.py MinecraftPlus.scr out.scr --keep 6,8,12 --panoramas bee,underwater
 pip install unicorn capstone && python3 tools/verify.py MinecraftPlus.scr
 ```
 
-## Previews: what's real and what's reconstructed
+## Notes
 
-The previews use the actual GLSL shaders read from the `.scr`, ported from GLSL 1.50 to WebGL2 with only int→float fixes, plus its real textures and OBJ models. The CPU-side motion (spawn rates, camera paths, speeds) was rebuilt by hand, so timing and framing may differ slightly from the real screensaver.
-
-## Install on Windows
-
-Right-click the patched `.scr` → **Install**, or copy it to `C:\Windows\System32`, then pick it in Screen Saver Settings.
+* Windows' own screensavers keep their names and dialogs in `en-US\<name>.scr.mui`. Edited copies still run; keep the original filename if you want the Settings dialog text.
+* Downloaded `.scr` files may trigger SmartScreen ("unknown publisher"). Choose **More info → Run anyway**, or tick **Unblock** in Properties.
+* Launching a `.scr` through the shell (double-click, `Start-Process`) always passes `/S`; only Screen Saver Settings passes `/p` and `/c`.
 
 ---
-Educational reverse-engineering project. Minecraft is a trademark of Mojang/Microsoft; not affiliated.
+Educational reverse-engineering project. Minecraft is a trademark of Mojang/Microsoft; Windows screensavers are © Microsoft. Not affiliated.
