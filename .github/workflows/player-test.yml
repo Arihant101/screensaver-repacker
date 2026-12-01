@@ -19,6 +19,7 @@ jobs:
           cd player/test
           python make_images.py
           python ../../tools/make_scr.py ../player.scr test.scr img1.jpg img2.jpg img3.jpg --seconds 3 --fade 1 --text "Screensaver Lab" --clock --textpos bounce --bg "#101030" --bg2 "#000000"
+          python ../../tools/make_scr.py ../player.scr long.scr img2.jpg --seconds 5 --text "This is a very long message that would not fit on one line of the screen at this size" --textsize 0.12 --textpos center
           Copy-Item ../player.scr empty.scr
       - name: Run and screenshot
         shell: pwsh

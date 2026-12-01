@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 
 #ifndef GL_BGRA_EXT
 #define GL_BGRA_EXT 0x80E1
@@ -283,6 +284,8 @@ static void draw_scene(int ox, int oy, int vw, int vh, double now, double dt, in
   }
   if (g_text.tex) {
     double scale = (C.textsize * vh) / g_text_px;          /* texture rendered for the primary size */
+    if (g_text.w * scale > vw * 0.92) scale = vw * 0.92 / g_text.w;   /* long text: shrink to fit */
+    if (g_text.h * scale > vh * 0.92) scale = vh * 0.92 / g_text.h;
     double tw = g_text.w * scale, th = g_text.h * scale, m = vh * 0.05, x, y;
     switch (C.textpos) {
       case 0: x = (vw - tw) / 2; y = (vh - th) / 2; break;
@@ -338,7 +341,7 @@ static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_ACTIVATEAPP: if (g_mode == M_SAVER && !w && now_s() > 1.0) PostMessage(h, WM_CLOSE, 0, 0); break;
     case WM_SYSCOMMAND: if (g_mode == M_SAVER && (w == SC_SCREENSAVE || w == SC_CLOSE)) return 0; break;
     case WM_CLOSE: DestroyWindow(h); return 0;
-    case WM_DESTROY: g_quit = 1; PostQuitMessage(0); return 0;
+    case WM_DESTROY: logf_("WM_DESTROY"); g_quit = 1; PostQuitMessage(0); return 0;
     case WM_ERASEBKGND: return 1;
   }
   return DefWindowProcW(h, m, w, l);
@@ -366,6 +369,16 @@ static int config_dialog(HWND parent) {
   return 0;
 }
 
+static FILE *g_log;
+static void logf_(const char *fmt, ...) {
+  if (!g_log) return; va_list a; va_start(a, fmt); vfprintf(g_log, fmt, a); va_end(a); fputc('\n', g_log); fflush(g_log);
+}
+/* preview watchdog: Screen Saver Settings closes the preview by destroying the host window */
+static HWND g_parent;
+static DWORD WINAPI watchdog(LPVOID p) {
+  (void)p;
+  for (;;) { Sleep(200); if (!IsWindow(g_parent)) { logf_("watchdog: host window gone, exiting"); ExitProcess(0); } }
+}
 static HWND parse_hwnd(const wchar_t *s) { while (*s == L' ' || *s == L':') s++; return (HWND)(UINT_PTR)_wcstoui64(s, NULL, 10); }
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
@@ -379,7 +392,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
   wchar_t *a = cmd; while (*a == L' ' || *a == L'"') a++;
   wchar_t sw = 0; HWND parent = NULL;
   if (*a == L'/' || *a == L'-') { sw = towlower(a[1]); parent = parse_hwnd(a + 2); }
-  if (sw == L'p' || sw == L'l') { g_mode = M_PREVIEW; if (!parent) return 0; }
+  { wchar_t lp[MAX_PATH]; if (GetEnvironmentVariableW(L"SCRLAB_LOG", lp, MAX_PATH)) g_log = _wfopen(lp, L"a"); }
+  logf_("start args='%ls' payload=%d images=%d", cmd, have, nimg);
+  if (sw == L'p' || sw == L'l') { g_mode = M_PREVIEW; if (!parent || !IsWindow(parent)) return 0; g_parent = parent; CreateThread(NULL, 0, watchdog, NULL, 0, NULL); }
   else if (sw == L's') g_mode = M_SAVER;
   else if (sw == L'a') return 0;
   else return config_dialog(sw == L'c' ? parent : NULL);
@@ -407,7 +422,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
     EnumDisplayMonitors(NULL, NULL, mon_cb, 0);
     if (!nmon) { mons[0].left = vx; mons[0].top = vy; mons[0].right = vx + vw; mons[0].bottom = vy + vh; nmon = 1; }
   }
-  if (!g_wnd || !setup_gl()) return 1;
+  if (!g_wnd || !setup_gl()) { logf_("window/GL setup failed (err %lu)", GetLastError()); return 1; }
+  logf_("GL: %s / %s, max texture %d", (const char *)glGetString(GL_VENDOR), (const char *)glGetString(GL_RENDERER), maxtex);
   if (g_mode == M_SAVER) { SetForegroundWindow(g_wnd); SetFocus(g_wnd); ShowCursor(FALSE); }
 
   QueryPerformanceFrequency(&g_freq); QueryPerformanceCounter(&g_t0);
@@ -417,7 +433,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
   while (!g_quit) {
     while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) g_quit = 1; TranslateMessage(&msg); DispatchMessageW(&msg); }
     if (g_quit) break;
-    if (g_mode == M_PREVIEW && (!IsWindow(parent) || !IsWindowVisible(parent))) break;
+    if (g_mode == M_PREVIEW && !IsWindow(parent)) { logf_("loop: host gone"); break; }
     double t = now_s(), dt = t - last; last = t; if (dt > 0.1) dt = 0.1;
     if (nimg && t - slide_start >= C.seconds) next_slide(t);
     RECT cr; GetClientRect(g_wnd, &cr);
@@ -434,8 +450,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
     SwapBuffers(g_dc);
     if (g_mode == M_PREVIEW) Sleep(30);
   }
+  logf_("loop ended, cleaning up");
   if (g_mode == M_SAVER) ShowCursor(TRUE);
   wglMakeCurrent(NULL, NULL); if (g_rc) wglDeleteContext(g_rc);
-  OleUninitialize();
-  return 0;
+  logf_("exit");
+  ExitProcess(0);   /* don't wait on driver/COM threads */
 }

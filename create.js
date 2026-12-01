@@ -332,7 +332,10 @@ const CREATE = (() => {
       if (lines.length) {
         const px = Math.max(6, Math.round(S.textsize * H)), lh = px * 1.33;
         g.font = `${S.bold ? "bold " : ""}${px}px "${S.font}", sans-serif`; g.textBaseline = "top";
-        const tw = Math.max(...lines.map(l => g.measureText(l).width)) + px / 4, th = lines.length * lh, m = H * 0.05;
+        let tw = Math.max(...lines.map(l => g.measureText(l).width)) + px / 4, th = lines.length * lh, m = H * 0.05;
+        const fit = Math.min(1, W * 0.92 / tw, H * 0.92 / th);   // long text shrinks to fit (same as player)
+        if (fit < 1) { g.font = `${S.bold ? "bold " : ""}${px * fit}px "${S.font}", sans-serif`; tw *= fit; th *= fit; }
+        const pxf = px * Math.min(1, fit), lhf = lh * Math.min(1, fit);
         let x, y;   // canvas y is top-down
         switch (S.textpos) {
           case "center": x = (W - tw) / 2; y = (H - th) / 2; break;
@@ -350,7 +353,7 @@ const CREATE = (() => {
         for (const pass of S.shadow ? [0, 1] : [1]) {
           const o = pass ? 0 : H * S.textsize * 0.05 + 1;
           g.fillStyle = pass ? S.textcolor : "rgba(0,0,0,.55)";
-          lines.forEach((l, i) => { const lw = g.measureText(l).width; g.fillText(l, x + o + (centered ? (tw - px / 4 - lw) / 2 : 0), y + o + i * lh); });
+          lines.forEach((l, i) => { const lw = g.measureText(l).width; g.fillText(l, x + o + (centered ? (tw - pxf / 4 - lw) / 2 : 0), y + o + i * lhf); });
         }
       }
     }
