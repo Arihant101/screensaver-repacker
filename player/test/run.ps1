@@ -29,6 +29,7 @@ $p = Start-Process -FilePath "$PWD\test.scr" -ArgumentList "/p $($form.Handle.To
 for ($i = 0; $i -lt 60; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
 $r = $form.RectangleToScreen($form.ClientRectangle); Shot "out/test_p.png" $r
 "test /p alive: $(-not $p.HasExited)" | Tee-Object -Append out/log.txt
-$form.Close(); Start-Sleep -Seconds 2
+$form.Close(); $form.Dispose()
+for ($i = 0; $i -lt 30; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
 "test /p exited after parent closed: $($p.HasExited)" | Tee-Object -Append out/log.txt
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }

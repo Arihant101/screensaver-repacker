@@ -54,7 +54,7 @@ const INSPECT = (() => {
     if (has(/Inno Setup/)) add("Packaging", "Inno Setup installer", "this .scr is an installer");
     if (pe.sections.some(s => /^UPX/.test(s.name))) add("Packaging", "UPX-packed", "unpack first with: upx -d file.scr");
     for (const [re, n] of [[/InstantStorm/i, "InstantStorm"], [/Axialis/i, "Axialis Screensaver Producer"], [/Screensaver Factory|Blumentals/i, "Blumentals Screensaver Factory"],
-      [/3Planesoft/i, "3Planesoft"], [/SSMaker|Screensaver Maker/i, "Screensaver Maker"], [/Screen Saver Wonder/i, "Screen Saver Wonder"]])
+      [/3Planesoft/i, "3Planesoft"], [/Screensaver Lab player/, "Screensaver Lab (Create tab)"], [/SSMaker|Screensaver Maker/i, "Screensaver Maker"], [/Screen Saver Wonder/i, "Screen Saver Wonder"]])
       if (has(re)) add("Builder", n, "builder signature in strings");
     if (funcs.has("GetPrivateProfileStringW") || funcs.has("GetPrivateProfileStringA") || funcs.has("GetPrivateProfileIntW")) add("Settings", "INI file", "uses GetPrivateProfile*");
     if ([...funcs].some(f => /^Reg(Query|Get)Value/.test(f))) add("Settings", "Registry", "reads registry values");

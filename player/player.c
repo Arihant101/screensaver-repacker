@@ -417,7 +417,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
   while (!g_quit) {
     while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) g_quit = 1; TranslateMessage(&msg); DispatchMessageW(&msg); }
     if (g_quit) break;
-    if (g_mode == M_PREVIEW && !IsWindow(parent)) break;
+    if (g_mode == M_PREVIEW && (!IsWindow(parent) || !IsWindowVisible(parent))) break;
     double t = now_s(), dt = t - last; last = t; if (dt > 0.1) dt = 0.1;
     if (nimg && t - slide_start >= C.seconds) next_slide(t);
     RECT cr; GetClientRect(g_wnd, &cr);

@@ -177,6 +177,11 @@ async function boot(f) {
     $("#insp").hidden = false; $("#drop").classList.add("small");
     $("#gdrop").innerHTML = `<b>${f.name.replace(/[<&]/g, "")}</b> loaded · drop another .scr to switch`;
     st.textContent = "";
+    const b = new Uint8Array(buf);
+    if (b.length > 32 && new TextDecoder().decode(b.subarray(b.length - 16, b.length - 8)) === "SCRLAB01") {
+      st.innerHTML = `✨ This screensaver was made with the Create tab. <button class="pri" id="editBuilt">Edit it in Create</button>`;
+      $("#editBuilt").onclick = async () => { document.querySelector('.tabs button[data-tab="create"]').click(); await CREATE.loadBuilt(buf, f.name); };
+    }
   } catch (e) { st.innerHTML = `<span class="bad">Couldn't read that file: ${String(e.message).replace(/[<&]/g, "")}</span>`; console.error(e); }
 }
 $("#gdrop").onclick = () => $("#gfile").click();
