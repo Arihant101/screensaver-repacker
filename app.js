@@ -137,33 +137,50 @@ $("#build").onclick = async () => {
       try { await dl.save({ filename: "MinecraftPlus_custom.zip", data: zip }); st.innerHTML = `<span class="good">✓ Saved MinecraftPlus_custom.zip.</span> Unzip it to get the .scr. ${msg}`; }
       catch (err) { st.innerHTML = `<span class="bad">Download didn't happen (${err.code || err.message}).</span>`; }
     } else {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(zip); a.download = "MinecraftPlus_custom.zip"; a.click();
-      st.innerHTML = `<span class="good">✓ Built MinecraftPlus_custom.zip.</span> Unzip it to get the .scr. ${msg}`;
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out])); a.download = "MinecraftPlus_custom.scr"; a.click();
+      st.innerHTML = `<span class="good">✓ Built MinecraftPlus_custom.scr.</span> ${msg}`;
     }
   } catch (e) { st.innerHTML = `<span class="bad">${e.message}</span>`; }
 };
 
-// ---- boot: verify the user's file, read every asset out of it ----
+// ---- tabs ----
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("#tab-open").hidden = b.dataset.tab !== "open"; $("#tab-create").hidden = b.dataset.tab !== "create";
+  if (b.dataset.tab === "create" && window.CREATE) CREATE.mount();
+});
+
+// ---- open any .scr: Minecraft Plus! gets the full lab, everything gets the inspector ----
+let labStarted = false;
 async function boot(f) {
   const st = $("#gstatus");
   try {
-    st.textContent = "Checking file…";
+    st.textContent = "Reading " + f.name + "…";
     const buf = await f.arrayBuffer(), h = await SCR.sha256hex(buf);
-    if (h !== SCR.ORIG_SHA256) { st.innerHTML = `<span class="bad">That isn't the original MinecraftPlus.scr (SHA-256 doesn't match).</span><br><code style="font-size:10.5px">${h}</code>`; return; }
-    srcBuf = buf;
-    await GL.loadFromScr(buf, m => (st.textContent = m));
-    GL.start($("#cv"));
-    allItems = GL.A.itemList.slice();
-    $("#hicon").src = GL.A.iconURL;
-    $("#srcInfo").innerHTML = `Source: <b>${f.name.replace(/[<&]/g, "")}</b> <span class="good">✓ verified original</span>`;
-    document.body.classList.remove("locked"); $("#gate").remove();
-    renderChips(); renderItems(); show(curIdx);
-    const loop = now => { fitCanvas(); try { GL.tick(now); } catch (e) { console.error(e); } requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
-  } catch (e) { st.innerHTML = `<span class="bad">Couldn't load: ${e.message}</span>`; console.error(e); }
+    const isMC = h === SCR.ORIG_SHA256;
+    $("#mclab").hidden = true;
+    if (isMC && !labStarted) {
+      srcBuf = buf;
+      await GL.loadFromScr(buf, m => (st.textContent = m));
+      GL.start($("#cv"));
+      allItems = GL.A.itemList.slice();
+      $("#hicon").src = GL.A.iconURL;
+      $("#srcInfo").innerHTML = `Source: <b>${f.name.replace(/[<&]/g, "")}</b> <span class="good">✓ verified original</span>`;
+      labStarted = true;
+      $("#mclab").hidden = false;
+      renderChips(); renderItems(); show(curIdx);
+      const loop = now => { fitCanvas(); try { GL.tick(now); } catch (e) { console.error(e); } requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    } else if (isMC) $("#mclab").hidden = false;
+    st.textContent = "Analyzing…";
+    await INSP.open(buf, f);
+    $("#insp").hidden = false; $("#drop").classList.add("small");
+    $("#gdrop").innerHTML = `<b>${f.name.replace(/[<&]/g, "")}</b> loaded · drop another .scr to switch`;
+    st.textContent = "";
+  } catch (e) { st.innerHTML = `<span class="bad">Couldn't read that file: ${String(e.message).replace(/[<&]/g, "")}</span>`; console.error(e); }
 }
 $("#gdrop").onclick = () => $("#gfile").click();
-$("#gfile").onchange = e => e.target.files[0] && boot(e.target.files[0]);
+$("#gfile").onchange = e => { e.target.files[0] && boot(e.target.files[0]); e.target.value = ""; };
 ["dragenter", "dragover"].forEach(ev => $("#gdrop").addEventListener(ev, e => { e.preventDefault(); $("#gdrop").classList.add("hot"); }));
 ["dragleave", "drop"].forEach(ev => $("#gdrop").addEventListener(ev, e => { e.preventDefault(); $("#gdrop").classList.remove("hot"); }));
 $("#gdrop").addEventListener("drop", e => e.dataTransfer.files[0] && boot(e.dataTransfer.files[0]));

@@ -1,0 +1,4 @@
+player/*.res
+player/test/out/
+player/test/*.jpg
+player/test/*.scr

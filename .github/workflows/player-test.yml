@@ -1,0 +1,27 @@
+name: player test (real Windows)
+on:
+  push:
+    paths: ["player/**", "tools/make_scr.py", ".github/workflows/player-test.yml"]
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build test screensavers
+        shell: pwsh
+        run: |
+          pip install pillow
+          cd player/test
+          python make_images.py
+          python ../../tools/make_scr.py ../player.scr test.scr img1.jpg img2.jpg img3.jpg --seconds 3 --fade 1 --text "Screensaver Lab" --clock --textpos bounce --bg "#101030" --bg2 "#000000"
+          Copy-Item ../player.scr empty.scr
+      - name: Run and screenshot
+        shell: pwsh
+        working-directory: player/test
+        run: ./run.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: player-screens, path: player/test/out }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Minecraft Plus! Screensaver Lab</title>
+<title>Screensaver Lab</title>
 <style>
 :root{--bg:#0d0b14;--panel:#16131f;--panel2:#1d1929;--line:#2c2640;--ink:#ece8f6;--mute:#9c94b5;--acc:#a46bff;--acc2:#5be0b3;--warn:#ffb454;--bad:#ff6b81;--r:12px}
 *{box-sizing:border-box}
@@ -62,34 +62,74 @@ input[type=search]{background:#0e0c16;border:1px solid var(--line);color:var(--i
 code{font:12px ui-monospace,Consolas,monospace;background:#0a0912;padding:1px 5px;border-radius:5px;border:1px solid var(--line)}
 ol.steps{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:12.5px} ol.steps li{margin:2px 0}
 details summary{cursor:pointer;color:var(--mute);font-size:12.5px}
-#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9;padding:20px;background:radial-gradient(1000px 600px at 20% 0%,#2a1850 0%,transparent 60%),radial-gradient(800px 500px at 100% 100%,#102c35 0%,transparent 55%),var(--bg)}
-.gbox{max-width:560px;width:100%;text-align:center}
-.gbox h1{font-size:30px;margin-bottom:8px}
 #gdrop{margin-top:22px;border:2px dashed #5a47a0;border-radius:16px;padding:38px 18px;cursor:pointer;color:var(--mute);font-size:16px;transition:.15s;background:#120f1c}
 #gdrop:hover,#gdrop.hot{border-color:var(--acc2);color:var(--ink)}
 a{color:var(--acc2)}
-body.locked main,body.locked header{visibility:hidden}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 22px 8px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#7c4dff,#5be0b3)}
+.tabs{display:flex;gap:6px;background:#120f1c;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:transparent;padding:9px 14px;border-radius:9px;color:var(--mute);font-weight:600}
+.tabs button.on{background:linear-gradient(90deg,#7c4dff,#a46bff);color:#fff}
+#tab-open,#tab-create{padding:8px 22px 30px}
+#drop{max-width:720px;margin:6px auto 16px;text-align:center}
+#drop.small{max-width:none;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px}
+#drop.small #gdrop{padding:10px 14px;margin:0;font-size:13px;flex:1}
+#drop.small p.note{display:none}
+#gdrop{border:2px dashed #5a47a0;border-radius:16px;padding:34px 18px;cursor:pointer;color:var(--mute);font-size:16px;transition:.15s;background:#120f1c}
+#gdrop:hover,#gdrop.hot{border-color:var(--acc2);color:var(--ink)}
+.sectitle{display:flex;align-items:center;gap:10px;margin:4px 0 0}
+.sectitle img{width:34px;height:34px;image-rendering:pixelated;border-radius:6px}
+#mclab main{padding:12px 0 20px}
+.igrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.igrid .wide{grid-column:1/-1}
+@media (max-width:900px){.igrid{grid-template-columns:minmax(0,1fr)}}
+.ovhead{display:flex;gap:12px;align-items:center}.ovhead img{width:48px;height:48px}
+.ovname{font-size:18px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0;font-size:13px}.kv span{color:var(--mute)}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:#2a2145;border:1px solid #4b3a7a;margin:2px 2px;cursor:help}
+.tagrows div{margin:3px 0}
+.pill.warn{background:#4a3410;color:var(--warn)}
+.regkey{font-size:12px;color:var(--acc2);margin:10px 0 6px;word-break:break-all}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.setf{display:flex;flex-direction:column;gap:4px;background:#120f1c;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sname{font-size:12.5px}
+.setf input[type=text],.setf input[type=number],select{background:#0a0912;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:5px 8px;font:inherit;min-width:0}
+.setf input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}
+.setf input[type=color]{width:60px;height:30px;border:0;background:none}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.rcard{background:#120f1c;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.rprev{height:150px;display:grid;place-items:center;background:repeating-conic-gradient(#1a1626 0 25%,#141120 0 50%) 0 0/18px 18px;overflow:hidden}
+.rprev img{max-width:100%;max-height:150px;image-rendering:auto}.rprev img.pix{width:64px;height:64px;image-rendering:pixelated}
+.rprev pre.mini{margin:0;max-height:150px;width:100%;border:0;border-radius:0;font-size:10.5px}
+.hexd{font-size:11px;color:var(--mute);padding:10px;word-break:break-all}
+.rmeta{padding:10px}
+.etab{width:100%;border-collapse:collapse;font-size:13px}.etab td,.etab th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.eprev{width:110px;max-height:70px;overflow:hidden}.eprev img{max-width:110px;max-height:70px}.eprev pre{font-size:9.5px;max-height:70px;margin:0;padding:4px}
+.scroll{overflow-x:auto}
+pre.strs{max-height:360px}
 </style>
 </head>
-<body class="locked">
-<div id="gate">
-  <div class="gbox">
-    <h1><span>Minecraft Plus!</span> Screensaver Lab</h1>
-    <p class="sub" style="font-size:15px">Preview all 13 screensavers, pick which ones the randomizer can choose, and build a patched <code>.scr</code>.</p>
-    <div id="gdrop">Drop <b>MinecraftPlus.scr</b> here<br><span style="font-size:12.5px">or click to choose</span></div>
-    <input type="file" id="gfile" accept=".scr,.exe" hidden>
-    <div id="gstatus" class="note" style="min-height:22px;margin-top:12px"></div>
-    <p class="note" style="margin-top:18px">🔒 Runs entirely in your browser. Your file is never uploaded. No Mojang files are hosted here: every texture, model and shader is read from your own copy.</p>
-    <p class="note"><a href="https://github.com/Arihant101/screensaver-repacker">Source on GitHub</a></p>
-  </div>
-</div>
-<header>
-  <img id="hicon" alt="">
-  <div>
-    <h1><span>Minecraft Plus!</span> Screensaver Lab</h1>
-    <div class="sub">Preview all 13 screensavers · pick what stays in the randomizer · build a patched <code>.scr</code></div>
-  </div>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">▦</div><div><h1><span>Screensaver</span> Lab</h1>
+  <div class="sub">Look inside any Windows <code>.scr</code>, tweak it, or make your own</div></div></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="open" class="on">🔍 Open a .scr</button>
+    <button role="tab" data-tab="create">✨ Create your own</button>
+  </nav>
 </header>
+<section id="tab-open">
+  <div id="drop" class="card">
+    <div id="gdrop">Drop any <b>.scr</b> screensaver here<br><span style="font-size:12.5px">or click to choose · tested with Mystify, 3D Text, Minecraft Plus!</span></div>
+    <input type="file" id="gfile" accept=".scr,.exe" hidden>
+    <div id="gstatus" class="note" style="min-height:20px;margin-top:10px"></div>
+    <p class="note">🔒 Runs in your browser. Your file is never uploaded, and no copyrighted files are hosted here. <a href="https://github.com/Arihant101/screensaver-repacker">Source</a></p>
+  </div>
+  <div id="mclab" hidden>
+    <div class="sectitle"><img id="hicon" alt=""><div><b>Minecraft Plus! detected</b> <span class="note">full lab: previews, randomizer, repack</span></div></div>
 <main>
   <section class="card">
     <h2>Screensavers <span class="pill" id="keptPill">13 / 13 kept</span></h2>
@@ -144,7 +184,7 @@ body.locked main,body.locked header{visibility:hidden}
       <h2>📦 Build</h2>
       <div class="note" id="srcInfo"></div>
       <div class="row" style="margin-top:10px"><button class="pri" id="build">Build patched .scr</button></div>
-      <p class="note" style="margin:8px 0 0">Downloads <code>MinecraftPlus_custom.zip</code> with the <code>.scr</code> inside.</p>
+      <p class="note" style="margin:8px 0 0">Downloads <code>MinecraftPlus_custom.scr</code>.</p>
       <div id="status"></div>
       <details style="margin-top:8px"><summary>Same thing from the command line</summary><pre id="cli"></pre></details>
       <details style="margin-top:6px"><summary>Install on Windows</summary>
@@ -152,8 +192,25 @@ body.locked main,body.locked header{visibility:hidden}
     </section>
   </aside>
 </main>
+  </div>
+  <div id="insp" hidden>
+    <div class="igrid">
+      <div class="card" id="iOverview"></div>
+      <div class="card" id="iSettings"></div>
+      <div class="card wide" id="iRes"></div>
+      <div class="card wide" id="iEmb"></div>
+      <div class="card" id="iStr"></div>
+      <div class="card" id="iBuild"></div>
+    </div>
+  </div>
+</section>
+<section id="tab-create" hidden></section>
+<script src="pe.js"></script>
+<script src="inspect.js"></script>
 <script src="repack.js"></script>
 <script src="gl.js"></script>
+<script src="insp.js"></script>
+<script src="create.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
