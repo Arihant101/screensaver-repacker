@@ -29,7 +29,10 @@ $p = Start-Process -FilePath "$PWD\test.scr" -ArgumentList "/p $($form.Handle.To
 for ($i = 0; $i -lt 60; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
 $r = $form.RectangleToScreen($form.ClientRectangle); Shot "out/test_p.png" $r
 "test /p alive: $(-not $p.HasExited)" | Tee-Object -Append out/log.txt
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindow(System.IntPtr h); [DllImport("user32.dll")] public static extern bool DestroyWindow(System.IntPtr h);'
+$h = $form.Handle
 $form.Close(); $form.Dispose()
+"host window still exists after Close: $([W.U]::IsWindow($h))" | Tee-Object -Append out/log.txt
 for ($i = 0; $i -lt 30; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
 "test /p exited after parent closed: $($p.HasExited)" | Tee-Object -Append out/log.txt
 if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }

@@ -33,12 +33,13 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
-          Copy-Item -Recurse player/test/out $env:RUNNER_TEMP/out
-          git checkout --orphan ci-screens; git rm -rf --cached . | Out-Null
-          Remove-Item -Recurse -Force * -Exclude .git
-          Copy-Item -Recurse $env:RUNNER_TEMP/out out
-          git add out; git commit -m "screens for $env:GITHUB_SHA"; git push -f origin ci-screens
+          $dst = Join-Path $env:RUNNER_TEMP "shots"
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Copy-Item -Recurse player/test/out (Join-Path $dst "out")
+          Set-Location $dst
+          git init -q; git checkout -q -b ci-screens
+          git add out; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens for $env:GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screens
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: player-screens, path: player/test/out }
