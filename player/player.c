@@ -32,6 +32,11 @@
 #define MAXIMG 256
 #define MAXMON 16
 
+static FILE *g_log;
+static void logf_(const char *fmt, ...) {
+  if (!g_log) return; va_list a; va_start(a, fmt); vfprintf(g_log, fmt, a); va_end(a); fputc('\n', g_log); fflush(g_log);
+}
+
 /* ------------------------------------------------------------------ config */
 typedef struct {
   double seconds, fade, zoom; int kenburns, fill, shuffle;
@@ -369,10 +374,6 @@ static int config_dialog(HWND parent) {
   return 0;
 }
 
-static FILE *g_log;
-static void logf_(const char *fmt, ...) {
-  if (!g_log) return; va_list a; va_start(a, fmt); vfprintf(g_log, fmt, a); va_end(a); fputc('\n', g_log); fflush(g_log);
-}
 /* preview watchdog: Screen Saver Settings closes the preview by destroying the host window */
 static HWND g_parent;
 static DWORD WINAPI watchdog(LPVOID p) {
