@@ -185,18 +185,32 @@ static void text_string(wchar_t *out, int n) {
     wcsncat(out, b, n - wcslen(out) - 1);
   }
 }
-/* render white text into an alpha texture (alpha = coverage) */
-static void build_text(int px) {
+/* render white text into an alpha texture (alpha = coverage).
+   px_req = wanted font height on the primary monitor; text wraps at 90% of its width.
+   If the texture would exceed GL_MAX_TEXTURE_SIZE (1024 on Microsoft's software GL) it is
+   rendered smaller and scaled up when drawn. */
+static int g_text_req, g_primary_w = 1920;
+static void build_text(int px_req) {
   wchar_t s[640]; text_string(s, 640);
   if (!s[0]) { free_tex(&g_text); g_text_str[0] = 0; return; }
-  if (g_text.tex && px == g_text_px && !wcscmp(s, g_text_str)) return;
-  wcscpy(g_text_str, s); g_text_px = px; free_tex(&g_text);
-  HDC dc = CreateCompatibleDC(NULL);
-  HFONT f = CreateFontW(-px, 0, 0, 0, C.bold ? FW_BOLD : FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, C.font);
-  HGDIOBJ of = SelectObject(dc, f);
-  RECT r = {0, 0, 0, 0}; DrawTextW(dc, s, -1, &r, DT_CALCRECT | DT_NOPREFIX | (C.textpos == 0 || C.textpos == 4 ? DT_CENTER : DT_LEFT));
-  int w = r.right + px / 4 + 2, h = r.bottom + 2, tw = pow2(w), th = pow2(h);
+  if (g_text.tex && px_req == g_text_req && !wcscmp(s, g_text_str)) return;
+  wcscpy(g_text_str, s); g_text_req = px_req; free_tex(&g_text);
+  UINT fmt = DT_NOPREFIX | DT_WORDBREAK | (C.textpos == 0 || C.textpos == 4 ? DT_CENTER : DT_LEFT);
+  HDC dc = CreateCompatibleDC(NULL); HFONT f = NULL; HGDIOBJ of = NULL;
+  int px = px_req, w = 0, h = 0;
+  for (int tries = 0; tries < 12; tries++) {
+    if (f) { SelectObject(dc, of); DeleteObject(f); }
+    f = CreateFontW(-px, 0, 0, 0, C.bold ? FW_BOLD : FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, C.font);
+    of = SelectObject(dc, f);
+    RECT r = {0, 0, (LONG)(g_primary_w * 0.9 * px / px_req), 0};
+    DrawTextW(dc, s, -1, &r, fmt | DT_CALCRECT);
+    w = r.right + px / 4 + 4; h = r.bottom + 4;
+    if (w <= maxtex && h <= maxtex) break;
+    px = px * 4 / 5; if (px < 6) { px = 6; break; }
+  }
+  int tw = pow2(w), th = pow2(h);
   if (tw > maxtex) tw = maxtex; if (th > maxtex) th = maxtex;
+  if (w > tw) w = tw; if (h > th) h = th;
   BITMAPINFO bi; memset(&bi, 0, sizeof bi);
   bi.bmiHeader.biSize = sizeof bi.bmiHeader; bi.bmiHeader.biWidth = tw; bi.bmiHeader.biHeight = -th;
   bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32;
@@ -204,8 +218,8 @@ static void build_text(int px) {
   HGDIOBJ ob = SelectObject(dc, dib);
   memset(bits, 0, (size_t)tw * th * 4);
   SetBkMode(dc, TRANSPARENT); SetTextColor(dc, RGB(255, 255, 255));
-  RECT dr = {1, 1, w - 1, h - 1};
-  DrawTextW(dc, s, -1, &dr, DT_NOPREFIX | (C.textpos == 0 || C.textpos == 4 ? DT_CENTER : DT_LEFT));
+  RECT dr = {2, 2, w - 2, h - 2};
+  DrawTextW(dc, s, -1, &dr, fmt);
   GdiFlush();
   unsigned char *p = (unsigned char *)bits;
   for (int k = 0; k < tw * th; k++) { unsigned char a = p[k * 4 + 1]; p[k * 4] = p[k * 4 + 1] = p[k * 4 + 2] = 255; p[k * 4 + 3] = a; }
@@ -213,8 +227,9 @@ static void build_text(int px) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tw, th, 0, GL_BGRA_EXT, GL_UNSIGNED_BYTE, bits);
-  g_text.w = w; g_text.h = h; g_text_tw = tw; g_text_th = th;   /* used part of the power-of-two texture */
+  g_text.w = w; g_text.h = h; g_text_tw = tw; g_text_th = th; g_text_px = px;
   SelectObject(dc, ob); SelectObject(dc, of); DeleteObject(dib); DeleteObject(f); DeleteDC(dc);
+  logf_("text texture %dx%d (font %dpx of %d requested)", w, h, px, px_req);
 }
 
 /* ------------------------------------------------------------------ slideshow state */
@@ -438,7 +453,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE pi, LPWSTR cmd, int show) {
     double t = now_s(), dt = t - last; last = t; if (dt > 0.1) dt = 0.1;
     if (nimg && t - slide_start >= C.seconds) next_slide(t);
     RECT cr; GetClientRect(g_wnd, &cr);
-    int primary_h = mons[0].bottom - mons[0].top;
+    int primary_h = mons[0].bottom - mons[0].top; g_primary_w = mons[0].right - mons[0].left;
     build_text((int)(C.textsize * primary_h + 0.5) < 6 ? 6 : (int)(C.textsize * primary_h + 0.5));
     glViewport(0, 0, cr.right, cr.bottom); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
     for (int i = 0; i < nmon; i++) {   /* one view per monitor, GL origin is bottom-left */

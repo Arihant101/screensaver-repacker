@@ -28,11 +28,12 @@ foreach ($name in @("test", "empty", "long")) {
   if ($alive) { Stop-Process -Id $p.Id -Force }
 }
 
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Seconds 1
 # /p: preview inside a parent window, like the Screen Saver Settings monitor
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "preview host"; $form.ClientSize = New-Object System.Drawing.Size 320, 240
 $form.StartPosition = "Manual"; $form.Location = New-Object System.Drawing.Point 40, 40; $form.TopMost = $true
-$form.Show(); [System.Windows.Forms.Application]::DoEvents()
+$form.Show(); $form.Activate(); $form.BringToFront(); [System.Windows.Forms.Application]::DoEvents()
 $p = Run "$PWD\test.scr" "/p $($form.Handle.ToInt64())"
 for ($i = 0; $i -lt 60; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
 $r = $form.RectangleToScreen($form.ClientRectangle); Shot "out/test_p.png" $r; Shot "out/test_p_desktop.png" $screen

@@ -328,14 +328,16 @@ const CREATE = (() => {
         if (prev && age < S.fade) { drawImg(prev, kbP, (S.seconds + age) / life, 1, W, H); drawImg(cur, kbC, age / life, ease(age / S.fade), W, H); }
         else drawImg(cur, kbC, age / life, 1, W, H);
       }
-      const lines = textLines();
-      if (lines.length) {
-        const px = Math.max(6, Math.round(S.textsize * H)), lh = px * 1.33;
-        g.font = `${S.bold ? "bold " : ""}${px}px "${S.font}", sans-serif`; g.textBaseline = "top";
-        let tw = Math.max(...lines.map(l => g.measureText(l).width)) + px / 4, th = lines.length * lh, m = H * 0.05;
-        const fit = Math.min(1, W * 0.92 / tw, H * 0.92 / th);   // long text shrinks to fit (same as player)
-        if (fit < 1) { g.font = `${S.bold ? "bold " : ""}${px * fit}px "${S.font}", sans-serif`; tw *= fit; th *= fit; }
-        const pxf = px * Math.min(1, fit), lhf = lh * Math.min(1, fit);
+      const raw = textLines();
+      if (raw.length) {
+        const px0 = Math.max(6, Math.round(S.textsize * H));
+        g.font = `${S.bold ? "bold " : ""}${px0}px "${S.font}", sans-serif`; g.textBaseline = "top";
+        const wrap = (txt, maxw) => { const out = []; for (const para of txt) { let line = ""; for (const w of para.split(" ")) { const t = line ? line + " " + w : w; if (line && g.measureText(t).width > maxw) { out.push(line); line = w; } else line = t; } out.push(line); } return out; };
+        const lines = wrap(raw, W * 0.9);            // word-wrap at 90% width (same as the player)
+        let tw = Math.max(...lines.map(l => g.measureText(l).width)) + px0 / 4, lhf = px0 * 1.33, th = lines.length * lhf, m = H * 0.05;
+        const fit = Math.min(1, H * 0.92 / th);
+        if (fit < 1) { g.font = `${S.bold ? "bold " : ""}${px0 * fit}px "${S.font}", sans-serif`; tw *= fit; th *= fit; lhf *= fit; }
+        const pxf = px0 * fit;
         let x, y;   // canvas y is top-down
         switch (S.textpos) {
           case "center": x = (W - tw) / 2; y = (H - th) / 2; break;
