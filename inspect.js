@@ -259,12 +259,40 @@ const INSPECT = (() => {
         { name: "UseCustomEnvironment", type: "bool", def: 0 },
         { name: "CustomEnvironment", type: "sz", def: "", help: "Full path to a reflection image" },
       ] },
+    bubbles: { title: "Bubbles (Windows)", key: KEYROOT + "Bubbles", note: "Windows shows 'no options' for Bubbles, but it reads all of these.",
+      values: [
+        { name: "SphereDensity", type: "float", def: 0.5, min: 0.001, max: 1, step: 0.01, help: "How many bubbles (float in a DWORD, 0.001–1)" },
+        { name: "Radius", type: "float", def: 90, min: 20, max: 200, step: 1, help: "Bubble size (float, 20–200)" },
+        { name: "TurbulenceNumOctaves", type: "int", def: 1, min: 1, max: 4, help: "Detail of the swirling motion (1–4)" },
+        { name: "TurbulenceSpeed", type: "float", def: 0.005, min: 0.005, max: 0.1, step: 0.005, help: "How fast the flow changes (float)" },
+        { name: "TurbulenceForce", type: "float", def: 333, min: 0, max: 2000, step: 10, help: "Strength of the push (float, 0–2000)" },
+        { name: "ShowBubbles", type: "bool", def: 1, help: "Draw the bubbles" },
+        { name: "MaterialGlass", type: "bool", def: 1, help: "Glass material" },
+        { name: "ShowShadows", type: "bool", def: 1 },
+        { name: "SpanMultiMon", type: "bool", def: 1, help: "One scene across all monitors" },
+      ] },
+    ribbons: { title: "Ribbons (Windows)", key: KEYROOT + "Ribbons", note: "Windows shows 'no options' for Ribbons, but it reads all of these.",
+      values: [
+        { name: "NumRibbons", type: "int", def: 10, min: 1, max: 250, help: "Number of ribbons (clamped 1–250)" },
+        { name: "RibbonWidth", type: "float", def: 0.07, min: 0.01, max: 2.5, step: 0.01, help: "Thickness (float in a DWORD, 0.01–2.5)" },
+        { name: "CameraFOV", type: "float", def: 0.5, min: 0.5, max: 3.0, step: 0.05, help: "Field of view in radians (built-in default is 0.488)" },
+        { name: "Blur", type: "bool", def: 1, help: "Motion-blur trails" },
+        { name: "SpanMultiMon", type: "bool", def: 1, help: "One scene across all monitors" },
+      ] },
+    photos_screen_saver: { title: "Photos (Windows)", key: "Software\\Microsoft\\Windows Photo Viewer\\Slideshow\\Screensaver", aliases: ["photoscreensaver"],
+      note: "The picture folder is stored as EncryptedPIDL, encrypted for your Windows account (DPAPI), so pick it in the Settings dialog; a .reg can't set it.",
+      values: [
+        { name: "Speed", type: "int", def: 1, min: 0, max: 2, help: "0 slow · 1 medium · 2 fast (other values are ignored)" },
+        { name: "Shuffle", type: "bool", def: 0, help: "Random order" },
+      ] },
+    scrnsave: { title: "Blank (Windows)", key: null, note: "Blank has no settings of its own: it only paints the screen black. Timeout and password live in Control Panel\\Desktop.", values: [] },
   };
   function settings(pe, str, ver) {
     const wide = str.wide, keys = [];
     const iname = (ver && (ver.InternalName || ver.OriginalFilename) || "").toLowerCase().replace(/\.scr$/, "");
     for (const [k, prof] of Object.entries(PROFILES)) {
-      if (iname === k || wide.some(s => s.text.toLowerCase() === prof.key.toLowerCase())) return { profile: prof, keys: [{ key: prof.key, values: prof.values }] };
+      if (iname === k || (prof.aliases || []).includes(iname) || (prof.key && wide.some(s => s.text.toLowerCase() === prof.key.toLowerCase())))
+        return { profile: prof, keys: prof.key ? [{ key: prof.key, values: prof.values }] : [] };
     }
     // heuristic: registry keys plus nearby identifier-like strings in the same encoding (value-name candidates)
     const imported = new Set(pe.imports.flatMap(i => i.funcs));

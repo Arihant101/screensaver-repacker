@@ -63,7 +63,7 @@ const INSP = (() => {
     const v = A.ver, pe = A.pe, icon = A.icons[0];
     const groups = {}; A.tags.forEach(t => (groups[t.group] = groups[t.group] || []).push(t));
     const notes = [];
-    if (A.mui) notes.push(`Its name, dialogs and menus live in a separate language file (<code>en-US\\${esc((v.OriginalFilename || file.name).replace(/\.mui$/i, ""))}.mui</code>). Edited copies still work; keep the same filename if you want the Settings dialog text.`);
+    if (A.mui) notes.push(`Its name, dialogs and menus live in a separate language file (<code>en-US\\${esc((v.OriginalFilename || file.name).replace(/\.mui$/i, "").replace(/(\.scr)?$/i, ".scr"))}.mui</code>). Edited copies still work; keep the same filename if you want the Settings dialog text.`);
     if (pe.clr) notes.push("This is a .NET screensaver: open it in <b>ILSpy</b> or <b>dnSpy</b> to get near-original C# source.");
     if (pe.overlay) notes.push(`There are ${kb(pe.overlay.size)} of data appended after the program (offset ${INSPECT.hex(pe.overlay.off)}). Screensaver builders often keep their content there.`);
     if (pe.cert) notes.push("It carries a digital signature. Edits will invalidate it; Windows doesn't require one for screensavers.");
@@ -82,7 +82,7 @@ const INSP = (() => {
   // ---------------------------------------------------------------- settings
   function renderSettings() {
     const S = A.settings, box = $("#iSettings");
-    if (!S.keys.length) { box.innerHTML = `<h2>⚙️ Settings</h2><p class="note">No registry keys found. Settings may live in an INI file, or there may be none.</p>`; return; }
+    if (!S.keys.length) { box.innerHTML = `<h2>⚙️ Settings${S.profile ? ` <span class="pill">profile: ${esc(S.profile.title)}</span>` : ""}</h2><p class="note">${S.profile ? esc(S.profile.note) : "No registry keys found. Settings may live in an INI file, or there may be none."}</p>`; return; }
     const prof = S.profile;
     box.innerHTML = `<h2>⚙️ Settings ${prof ? `<span class="pill">profile: ${esc(prof.title)}</span>` : `<span class="pill warn">guessed</span>`}</h2>
       ${prof ? `<p class="note">${esc(prof.note)} Types, defaults and limits come from disassembling the program's registry reader.</p>`

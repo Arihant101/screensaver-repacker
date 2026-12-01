@@ -20,8 +20,12 @@ Look inside any Windows screensaver (`.scr`), tweak it, or make your own, all in
 * **Carving**: PNG, JPEG, GIF, ZIP, SWF (CWS is inflated to plain FWS), WAV/AVI, MIDI, DXBC and D3D9 shader bytecode, GLSL source.
 * **Settings**: registry keys plus nearby value names. Verified profiles (types, defaults and limits from disassembly):
   * **Mystify** (Win 11 26100): `NumLines` 1–20, `LineWidth` *float in a DWORD* 0.01–0.1, `CameraFOV` *float* 0.5–3.0 rad, `SpanMultiMon`. Windows says "no options", but the program reads these.
+  * **Bubbles**: `SphereDensity` 0.001–1, `Radius` 20–200, `TurbulenceNumOctaves` 1–4, `TurbulenceSpeed` 0.005–0.1, `TurbulenceForce` 0–2000 (floats in DWORDs), `ShowBubbles`, `MaterialGlass`, `ShowShadows`, `SpanMultiMon`.
+  * **Ribbons**: `NumRibbons` 1–250, `RibbonWidth` 0.01–2.5, `CameraFOV` 0.5–3.0, plus a hidden `Blur` flag.
   * **3D Text**: all 20 values (text, LOGFONT fields, `Size` 1–10, `MeshQuality` ≤1000, rotation, surface, custom texture/environment paths…).
-* **Editing**: swap any resource. Images are converted back to the original format (JPEG, PNG, TGA with matching RLE/bpp/orientation, DIB). Same-size-or-smaller edits go in place. Bigger ones go in a new `.scrlab` section, with `SizeOfImage` and the PE checksum fixed. Every build is re-parsed to confirm the change landed.
+  * **Photos**: `Speed` 0–2, `Shuffle`; the folder (`EncryptedPIDL`) is DPAPI-encrypted per user, so it can't be set from a `.reg`.
+  * **Blank** (`scrnsave.scr`): recognised as having no settings.
+* **Editing**: swap any resource. Images are converted back to the original format (JPEG, PNG, TGA with matching RLE/bpp/orientation, DIB). Bubbles' five 256×256 32-bit TGAs, Mystify/Ribbons' RLE TGA, 3D Text's JPEGs and the Photos screensaver's PNG UI images all round-trip. Same-size-or-smaller edits go in place. Bigger ones go in a new `.scrlab` section, with `SizeOfImage` and the PE checksum fixed. Every build is re-parsed to confirm the change landed.
 
 ## Create your own: the player
 
