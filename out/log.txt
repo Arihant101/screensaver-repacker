@@ -1,0 +1,22 @@
+screen: 1024x768
+test /s alive after 10s: True
+empty /s alive after 10s: True
+long /s alive after 10s: True
+test /p alive: True
+host window still exists after Close: False
+test /p exited after parent closed: True
+start args='/s' payload=1 images=3
+GL: Microsoft Corporation / GDI Generic, max texture 1024
+text texture 421x148 (font 54px of 54 requested)
+start args='/s' payload=0 images=0
+GL: Microsoft Corporation / GDI Generic, max texture 1024
+text texture 860x292 (font 54px of 54 requested)
+start args='/s' payload=1 images=1
+GL: Microsoft Corporation / GDI Generic, max texture 1024
+text texture 948x496 (font 92px of 92 requested)
+start args='/p 393622' payload=1 images=3
+GL: Microsoft Corporation / GDI Generic, max texture 1024
+text texture 136x50 (font 17px of 17 requested)
+WM_DESTROY
+loop ended, cleaning up
+exit
