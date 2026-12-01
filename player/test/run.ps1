@@ -8,12 +8,19 @@ function Shot($path, $rect) {
   $g.CopyFromScreen($rect.Location, [System.Drawing.Point]::Empty, $rect.Size)
   $bmp.Save($path); $g.Dispose(); $bmp.Dispose()
 }
+# .scr files opened through the shell always get "/S" (the file type's open verb),
+# so start them directly to pass our own arguments
+function Run($file, $args_) {
+  $si = New-Object System.Diagnostics.ProcessStartInfo $file, $args_
+  $si.UseShellExecute = $false
+  return [System.Diagnostics.Process]::Start($si)
+}
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 New-Item -ItemType Directory -Force out | Out-Null
 "screen: $($screen.Width)x$($screen.Height)" | Tee-Object out/log.txt
 
 foreach ($name in @("test", "empty", "long")) {
-  $p = Start-Process -FilePath "$PWD\$name.scr" -ArgumentList "/s" -PassThru
+  $p = Run "$PWD\$name.scr" "/s"
   Start-Sleep -Seconds 4;  Shot "out/${name}_s_a.png" $screen
   Start-Sleep -Seconds 6;  Shot "out/${name}_s_b.png" $screen
   $alive = -not $p.HasExited
@@ -26,9 +33,9 @@ $form = New-Object System.Windows.Forms.Form
 $form.Text = "preview host"; $form.ClientSize = New-Object System.Drawing.Size 320, 240
 $form.StartPosition = "Manual"; $form.Location = New-Object System.Drawing.Point 40, 40; $form.TopMost = $true
 $form.Show(); [System.Windows.Forms.Application]::DoEvents()
-$p = Start-Process -FilePath "$PWD\test.scr" -ArgumentList "/p $($form.Handle.ToInt64())" -PassThru
+$p = Run "$PWD\test.scr" "/p $($form.Handle.ToInt64())"
 for ($i = 0; $i -lt 60; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }
-$r = $form.RectangleToScreen($form.ClientRectangle); Shot "out/test_p.png" $r
+$r = $form.RectangleToScreen($form.ClientRectangle); Shot "out/test_p.png" $r; Shot "out/test_p_desktop.png" $screen
 "test /p alive: $(-not $p.HasExited)" | Tee-Object -Append out/log.txt
 Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsWindow(System.IntPtr h); [DllImport("user32.dll")] public static extern bool DestroyWindow(System.IntPtr h);'
 $h = $form.Handle
